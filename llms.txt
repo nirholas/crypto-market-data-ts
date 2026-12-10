@@ -1,9 +1,19 @@
-# crypto-market-data-ts
+# @nirholas/crypto-market-data
 
-> Comprehensive cryptocurrency market data service with CoinGecko, DeFiLlama, and Fear & Greed Index. Built-in caching, rate limiting, and Edge Runtime compatibility.
+> A zero-dependency TypeScript client that fetches cryptocurrency prices, market stats, DeFi TVL and the Fear and Greed Index from the public CoinGecko, DeFiLlama and alternative.me APIs, with an in-memory cache and a request rate limiter. No API key needed. Node.js 18+ and edge runtimes.
 
-## Links
+- Install: `npm install @nirholas/crypto-market-data`
+- npm: https://www.npmjs.com/package/@nirholas/crypto-market-data
+- License: all rights reserved (see LICENSE)
 
-- Repository: https://github.com/nirholas/crypto-market-data-ts
-- Author: https://github.com/nirholas
-- Full documentation: https://raw.githubusercontent.com/nirholas/crypto-market-data-ts/main/llms-full.txt
+## Docs
+
+- [README](https://github.com/nirholas/crypto-market-data-ts#readme): install, configuration, every method, failure behavior, FAQ
+- [Full text for LLMs](https://raw.githubusercontent.com/nirholas/crypto-market-data-ts/main/llms-full.txt)
+- [Source](https://github.com/nirholas/crypto-market-data-ts/blob/main/src/index.ts): the whole library in one file
+- [AGENTS.md](https://github.com/nirholas/crypto-market-data-ts/blob/main/AGENTS.md): commands and rules for coding agents
+- [Changelog](https://github.com/nirholas/crypto-market-data-ts/blob/main/CHANGELOG.md)
+
+## Related
+
+- [crypto-market-data](https://github.com/nirholas/crypto-market-data): a separate dashboard and MCP server repository with its own CoinGecko code. It does not depend on this package.

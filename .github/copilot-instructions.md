@@ -1,6 +1,6 @@
 # crypto-market-data-ts
 
-> Comprehensive cryptocurrency market data service with CoinGecko, DeFiLlama, and Fear & Greed Index. Built-in caching, rate limiting, and Edge Runtime compatibility.
+> Zero-dependency TypeScript client for CoinGecko, DeFiLlama and alternative.me market data with an in-memory cache and rate limiter. See AGENTS.md for commands, layout and rules.
 
 ### Terminal Management
 

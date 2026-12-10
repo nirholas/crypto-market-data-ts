@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use crypto-market-data-ts, please cite it as below."
 type: software
 title: "crypto-market-data-ts"
-abstract: "Comprehensive cryptocurrency market data service with CoinGecko, DeFiLlama, and Fear & Greed Index. Built-in caching, rate limiting, and Edge Runtime compatibility."
+abstract: "Zero-dependency TypeScript client for CoinGecko, DeFiLlama and alternative.me market data (prices, global stats, DeFi TVL, Fear and Greed Index) with an in-memory cache and a request rate limiter."
 authors:
   - alias: nirholas
     name: nirholas
@@ -12,5 +12,8 @@ license-url: "https://github.com/nirholas/crypto-market-data-ts/blob/main/LICENS
 version: "1.0.0"
 date-released: "2026-02-11"
 keywords:
-  - open-source
-  - nirholas
+  - cryptocurrency
+  - market data
+  - coingecko
+  - defillama
+  - typescript

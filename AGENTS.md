@@ -1,22 +1,37 @@
-# crypto-market-data-ts Development Guidelines
+# AGENTS.md
 
-> Comprehensive cryptocurrency market data service with CoinGecko, DeFiLlama, and Fear & Greed Index. Built-in caching, rate limiting, and Edge Runtime compatibility.
+Guidance for coding agents working in this repository.
 
-## Project Overview
+## What this is
 
-crypto-market-data-ts is built with TypeScript. See the README for full documentation.
+`@nirholas/crypto-market-data` is a zero-dependency TypeScript client for CoinGecko, DeFiLlama and alternative.me (Fear and Greed) data, with an in-memory cache and a request rate limiter. The whole library is one file, `src/index.ts`. It is published to npm as `@nirholas/crypto-market-data` and built with tsup into ESM, CommonJS and `.d.ts` files.
 
-### Terminal Management
+## Commands
 
-- **Always use background terminals** (`isBackground: true`) for every command so a terminal ID is returned
-- **Always kill the terminal** after the command completes, whether it succeeds or fails — never leave terminals open
-- Do not reuse foreground shell sessions — stale sessions block future terminal operations in Codespaces
-- In GitHub Codespaces, agent-spawned terminals may be hidden — they still work. Do not assume a terminal is broken if you cannot see it
-- If a terminal appears unresponsive, kill it and create a new one rather than retrying in the same terminal
+```bash
+npm ci              # install from the lockfile
+npm run typecheck   # tsc --noEmit (strict, noUncheckedIndexedAccess)
+npm run lint        # eslint src (flat config in eslint.config.js)
+npm test            # vitest run, tests in tests/client.test.ts, no network needed
+npm run build       # tsup, writes dist/
+```
 
-## Contributing
+Run typecheck, lint and test before every commit. Node.js 18 or newer.
 
-- Follow the existing code style
-- Test changes before submitting PRs
-- Update documentation when adding features
-- See [CONTRIBUTING.md](CONTRIBUTING.md) for full guidelines
+## Layout
+
+- `src/index.ts`: types, `CACHE_TTL`, `MarketDataError`, `MarketDataClient`, formatting helpers, the default `marketData` instance and the legacy function exports.
+- `tests/client.test.ts`: vitest suite. It passes a stub `customFetch`, so it never touches the network. Fake timers drive the cache tests.
+- `tsup.config.ts`: build config (entry `src/index.ts`, ESM and CJS, `platform: 'neutral'`).
+- `plugins/crypto-market-data-sdk/` and `.claude-plugin/marketplace.json`: Claude Code plugin that ships a skill describing this library.
+- `llms.txt`, `llms-full.txt`, `.well-known/ai-plugin.json`: machine-readable descriptions. Keep them in step with `README.md`.
+
+## Rules that matter here
+
+- Keep the package free of runtime dependencies and of Node.js built-ins, so it keeps loading in edge runtimes. Use `fetch`, `AbortController`, `Map` and `Date` only.
+- Client methods do not throw on request failure. They return cached data, an empty value or `null`. Keep that contract, and update the "When a request fails" table in `README.md` if a method changes.
+- Cache TTLs live in the exported `CACHE_TTL`. An expired entry is only used when a refetch fails.
+- Call the configured fetch as a plain function (`const doFetch = this.config.customFetch; doFetch(...)`). Calling it as a method of the config throws "Illegal invocation" in browsers and Workers.
+- Fix bugs test first: add a failing test in `tests/client.test.ts`, then the fix.
+- Do not bump the version, tag, or publish. Do not edit `LICENSE` or anything under `.github/workflows/`.
+- The block in `SECURITY.md` between `<!-- pq-crypto:start -->` and `<!-- pq-crypto:end -->` and the block in `README.md` between `<!-- three.ws:growth -->` and `<!-- /three.ws:growth -->` are machine-written. Keep them byte for byte.

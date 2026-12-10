@@ -16,7 +16,7 @@ npm install @nirholas/crypto-market-data
 A default instance `marketData` is exported, along with one function per method (for example `getTopCoins`). Create your own client to change limits:
 
 ```ts
-import { MarketDataClient, MarketDataError, formatPrice } from '@nirholas/crypto-market-data';
+import { MarketDataClient, formatPrice } from '@nirholas/crypto-market-data';
 
 const client = new MarketDataClient({
   rateLimitWindow: 60000,     // ms, default 60000
@@ -25,14 +25,8 @@ const client = new MarketDataClient({
   userAgent: 'my-app/1.0',
 });
 
-try {
-  const top = await client.getTopCoins(10);
-  for (const c of top) console.log(c.symbol, formatPrice(c.current_price), c.price_change_percentage_24h);
-} catch (err) {
-  if (err instanceof MarketDataError && err.isRateLimited) {
-    console.log('rate limited, status', err.statusCode);
-  }
-}
+const top = await client.getTopCoins(10);
+for (const c of top) console.log(c.symbol, formatPrice(c.current_price), c.price_change_percentage_24h);
 ```
 
 ## Methods
@@ -50,6 +44,8 @@ Coin IDs are CoinGecko IDs (`bitcoin`, `solana`), not ticker symbols; use `searc
 
 ## Notes
 
-- Some methods return `null` on failure (`getFearGreedIndex`, `getGlobalMarketData`, `getCoinDetails`), so null-check them.
+- Methods do not throw on request failure. Depending on the method they return the last cached value, an empty array, zeroed prices (`getSimplePrices`) or `null` (`getFearGreedIndex`, `getGlobalMarketData`, `getCoinDetails`, `getHistoricalPrice`, `getExchangeDetails`, developer, community and global DeFi data). Check for `null` and empty results, and use `getRateLimitStatus().isBlocked` to see whether the client is backing off. `MarketDataError` is exported but caught inside the client.
+- `getFearGreedIndex()` returns `value` as a number from 0 to 100.
+- `getTopProtocols` leaves out centralized exchange reserves (DeFiLlama category `CEX`).
 - The free CoinGecko tier is limited; keep the default rate limit unless you have measured headroom. Repeated calls inside the cache window are served from cache.
 - To verify before writing code, read `src/index.ts` in the repo; every method above is defined there.

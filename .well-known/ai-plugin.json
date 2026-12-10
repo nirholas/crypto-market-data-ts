@@ -2,8 +2,8 @@
     "schema_version": "v1",
     "name_for_human": "crypto-market-data-ts",
     "name_for_model": "crypto_market_data_ts",
-    "description_for_human": "Comprehensive cryptocurrency market data service with CoinGecko, DeFiLlama, and Fear & Greed Index. Built-in caching, rate limiting, and Edge Runtime compatibility.",
-    "description_for_model": "Comprehensive cryptocurrency market data service with CoinGecko, DeFiLlama, and Fear & Greed Index. Built-in caching, rate limiting, and Edge Runtime compatibility.",
+    "description_for_human": "A zero-dependency TypeScript client for CoinGecko, DeFiLlama and alternative.me data (prices, global stats, DeFi TVL, Fear and Greed Index) with caching and rate limiting. Install from npm as @nirholas/crypto-market-data.",
+    "description_for_model": "A zero-dependency TypeScript client for CoinGecko, DeFiLlama and alternative.me data (prices, global stats, DeFi TVL, Fear and Greed Index) with caching and rate limiting. Install from npm as @nirholas/crypto-market-data. Methods return cached data, empty values or null on failure instead of throwing.",
     "auth": {
         "type": "none"
     },

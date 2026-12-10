@@ -1,18 +1,74 @@
-# crypto-market-data-ts
+# @nirholas/crypto-market-data
 
-> Comprehensive cryptocurrency market data service with CoinGecko, DeFiLlama, and Fear & Greed Index. Built-in caching, rate limiting, and Edge Runtime compatibility.
+@nirholas/crypto-market-data is a zero-dependency TypeScript client that fetches cryptocurrency prices, market stats, DeFi TVL and the Fear and Greed Index from the public CoinGecko, DeFiLlama and alternative.me APIs, with an in-memory cache and a request rate limiter. It needs no API key and runs anywhere with a global `fetch`, including Node.js 18+.
 
-## Overview
+Source: https://github.com/nirholas/crypto-market-data-ts
+npm: https://www.npmjs.com/package/@nirholas/crypto-market-data
+License: all rights reserved (see LICENSE). `package.json` says `SEE LICENSE IN LICENSE`.
 
-crypto-market-data-ts is an open-source project by nirholas. Comprehensive cryptocurrency market data service with CoinGecko, DeFiLlama, and Fear & Greed Index. Built-in caching, rate limiting, and Edge Runtime compatibility.
+## Install
 
-## Repository
+```
+npm install @nirholas/crypto-market-data
+```
 
-- URL: https://github.com/nirholas/crypto-market-data-ts
-- Language: TypeScript
-- License: Proprietary — all rights reserved (see LICENSE)
-- Author: nirholas
+Node.js 18 or newer. ESM and CommonJS builds with type definitions.
 
-## Contributing
+## Use
 
-Contributions are welcome. See CONTRIBUTING.md for guidelines.
+```typescript
+import { MarketDataClient, formatPrice } from '@nirholas/crypto-market-data';
+
+const client = new MarketDataClient();
+const overview = await client.getMarketOverview();
+console.log(formatPrice(overview.btcPrice), overview.fearGreed?.value);
+const coins = await client.getTopCoins(10);
+```
+
+Every method is also exported as a standalone function (`getTopCoins`, `getFearGreedIndex`, ...) backed by a shared `marketData` instance.
+
+## Configuration (MarketDataConfig)
+
+- `rateLimitWindow` (ms, default 60000)
+- `maxRequestsPerWindow` (default 25)
+- `timeout` (ms, default 10000)
+- `userAgent` (default `CryptoMarketData/1.0`)
+- `customFetch` (default global `fetch`, called as a plain function)
+
+## Methods (24)
+
+CoinGecko prices and market data: `getSimplePrices()` (bitcoin, ethereum, solana in USD), `getTopCoins(limit = 50)`, `getTrending()`, `getGlobalMarketData()`, `getCoinDetails(coinId)`, `getMarketOverview()`, `getGlobalDeFiData()`.
+
+Fear and Greed (alternative.me): `getFearGreedIndex()` returns `{ value: number, value_classification, timestamp, time_until_update }`.
+
+DeFiLlama: `getTopProtocols(limit = 20)` (CEX reserves and zero TVL excluded), `getTopChains(limit = 20)`.
+
+History: `getHistoricalPrices(coinId, days | 'max', interval?)`, `getOHLC(coinId, days)` (days snaps to 1, 7, 14, 30, 90, 180 or 365), `getHistoricalPrice(coinId, 'DD-MM-YYYY')`.
+
+Exchanges, categories, search: `getCoinTickers(coinId, page)`, `getExchanges(perPage, page)`, `getExchangeDetails(id)`, `getCategories()`, `getCategoryCoins(categoryId, perPage, page)`, `searchCoins(query)` (2+ characters), `compareCoins(coinIds)` (up to 25), `getCoinsList()`, `getCoinDeveloperData(coinId)`, `getCoinCommunityData(coinId)`, `getDerivativesTickers()`.
+
+Client control: `getCacheStats()` returns `{ size, keys }`, `clearCache()`, `getRateLimitStatus()` returns `{ remaining, windowResetAt, isBlocked }`.
+
+Helpers: `formatPrice`, `formatNumber`, `formatPercent`, `getFearGreedColor`, `getFearGreedBgColor` (Tailwind classes). Constants and classes: `CACHE_TTL`, `MarketDataError`.
+
+Coin IDs are CoinGecko IDs such as `bitcoin`, not ticker symbols. Use `searchCoins` to find one.
+
+## Behavior to know
+
+- Methods do not throw on HTTP errors, timeouts, rate limits or bad JSON. They return the last cached value (when under twice its TTL old), an empty array or object, zeroed prices (`getSimplePrices`) or `null`, depending on the method. `MarketDataError` is exported but caught inside the client.
+- Cache TTLs (`CACHE_TTL`): prices 30 s, history 60 s to 30 min by days, tickers 120 s, trending, global and coin details 5 min, search 5 min, developer and community data 30 min, static lists 1 h. Expired entries are only used when a refetch fails and are dropped after twice the TTL.
+- Rate limit: per client object, 25 requests per 60 s by default. After an HTTP 429 the client blocks calls for Retry-After seconds (60 if missing, at most 120).
+- No API key support. Calls go to api.coingecko.com, api.llama.fi and api.alternative.me.
+- Uses only web-standard APIs (fetch, AbortController, Map). Tests run on Node.js only.
+
+## Develop
+
+```
+npm ci
+npm run typecheck
+npm run lint
+npm test
+npm run build
+```
+
+The library is the single file `src/index.ts`; tests are in `tests/client.test.ts`.
