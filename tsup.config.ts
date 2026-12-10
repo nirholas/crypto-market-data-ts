@@ -17,7 +17,7 @@ export default defineConfig({
   platform: 'neutral', // Works in Node, Edge, and Browser
   esbuildOptions(options) {
     options.banner = {
-      js: '/* crypto-market-data - https://github.com/nirholas/crypto-market-data */',
+      js: '/* @nirholas/crypto-market-data - https://github.com/nirholas/crypto-market-data-ts */',
     };
   },
 });

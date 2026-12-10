@@ -5,7 +5,7 @@
  * DeFiLlama, and Fear & Greed Index integration.
  * 
  * Features:
- * - Built-in caching with stale-while-revalidate
+ * - Built-in in-memory caching with per-endpoint TTLs and an expired-value fallback on failure
  * - Intelligent rate limiting for CoinGecko free tier
  * - Edge Runtime compatible (Cloudflare Workers, Vercel Edge, etc.)
  * - Full TypeScript support
@@ -13,7 +13,7 @@
  * 
  * @module @nirholas/crypto-market-data
  * @author nirholas
- * @license MIT
+ * @license SEE LICENSE IN LICENSE
  */
 
 // =============================================================================
@@ -479,7 +479,7 @@ export class MarketDataClient {
       maxRequestsPerWindow: config.maxRequestsPerWindow ?? 25,
       timeout: config.timeout ?? 10000,
       userAgent: config.userAgent ?? 'CryptoMarketData/1.0',
-      customFetch: config.customFetch ?? fetch,
+      customFetch: config.customFetch ?? ((input, init) => fetch(input, init)),
     };
 
     this.rateLimitState = {
@@ -493,7 +493,12 @@ export class MarketDataClient {
   // CACHE METHODS
   // ===========================================================================
 
-  private getCached<T>(key: string): { data: T; isStale: boolean } | null {
+  /**
+   * Look up a cache entry. An entry past its TTL is only returned when
+   * `allowExpired` is set, which is how a failed refetch falls back to the
+   * last good value. Entries older than twice their TTL are dropped.
+   */
+  private getCached<T>(key: string, allowExpired = false): { data: T; isStale: boolean } | null {
     const cached = this.cache.get(key) as CacheEntry<T> | undefined;
 
     if (!cached) {
@@ -501,14 +506,19 @@ export class MarketDataClient {
     }
 
     const now = Date.now();
-    const isExpired = now - cached.timestamp > cached.ttl * 1000;
+    const age = now - cached.timestamp;
+    const isExpired = age > cached.ttl * 1000;
 
-    if (isExpired && now - cached.timestamp > cached.ttl * 2 * 1000) {
+    if (isExpired && age > cached.ttl * 2 * 1000) {
       this.cache.delete(key);
       return null;
     }
 
-    const isStale = now - cached.timestamp > cached.staleTimestamp * 1000;
+    if (isExpired && !allowExpired) {
+      return null;
+    }
+
+    const isStale = age > cached.staleTimestamp * 1000;
     return { data: cached.data, isStale };
   }
 
@@ -601,7 +611,8 @@ export class MarketDataClient {
     try {
       this.recordRequest();
 
-      const response = await this.config.customFetch(url, {
+      const doFetch = this.config.customFetch;
+      const response = await doFetch(url, {
         signal: controller.signal,
         headers: {
           Accept: 'application/json',
@@ -637,7 +648,7 @@ export class MarketDataClient {
       this.setCache(cacheKey, data, ttl);
       return data;
     } catch (error) {
-      const cached = this.getCached<T>(cacheKey);
+      const cached = this.getCached<T>(cacheKey, true);
       if (cached) {
         return cached.data;
       }
@@ -785,12 +796,15 @@ export class MarketDataClient {
         throw new MarketDataError('Failed to fetch fear & greed index', response.status);
       }
 
-      const data = (await response.json()) as { data?: FearGreedIndex[] };
-      const fng = data.data?.[0];
-      if (fng) {
-        this.setCache(cacheKey, fng, CACHE_TTL.global);
+      const data = (await response.json()) as { data?: (Omit<FearGreedIndex, 'value'> & { value: number | string })[] };
+      const raw = data.data?.[0];
+      if (!raw) {
+        return null;
       }
-      return fng || null;
+      // alternative.me sends the value as a string; expose it as the number the type promises
+      const fng: FearGreedIndex = { ...raw, value: Number(raw.value) };
+      this.setCache(cacheKey, fng, CACHE_TTL.global);
+      return fng;
     } catch {
       return null;
     }
@@ -801,7 +815,7 @@ export class MarketDataClient {
   // ===========================================================================
 
   /**
-   * Get top DeFi protocols by TVL
+   * Get top DeFi protocols by TVL (centralized exchange reserves, category "CEX", are excluded)
    * @param limit - Number of protocols to return
    */
   async getTopProtocols(limit = 20): Promise<ProtocolTVL[]> {
@@ -818,7 +832,7 @@ export class MarketDataClient {
 
       const data = (await response.json()) as ProtocolTVL[];
       const top = data
-        .filter((p: ProtocolTVL) => p.tvl > 0)
+        .filter((p: ProtocolTVL) => p.tvl > 0 && p.category !== 'CEX')
         .sort((a: ProtocolTVL, b: ProtocolTVL) => b.tvl - a.tvl)
         .slice(0, limit);
 
